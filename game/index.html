@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FATHOM — fish the whole ocean, one stratum at a time</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #02101f;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #wrap { position: relative; }
+  canvas {
+    display: block;
+    border-radius: 10px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(140, 220, 255, 0.25);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #hint {
+    position: absolute; left: 0; right: 0; bottom: -30px;
+    text-align: center; color: #7fa8c4; font-size: 13px; letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="800"></canvas>
+  <div id="hint">FATHOM · 8 depth strata · 56 species · 6 leviathans · SPACE cast / strike / reel · ←→ steer · Q sonar · B shop &amp; log</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
