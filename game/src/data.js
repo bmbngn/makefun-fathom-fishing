@@ -10,7 +10,7 @@
 // the bait.
 
 export const GAME_TITLE = 'FATHOM';
-export const GAME_TAGLINE = 'Fish the whole ocean, one stratum at a time.';
+export const GAME_TAGLINE = '6,000 m down, it looks back.';
 
 // ---------------------------------------------------------------- zones ----
 // depthTop/depthBottom are metres. top/bottom are the water colours at the

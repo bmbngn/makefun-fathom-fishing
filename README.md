@@ -4,12 +4,14 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/bmbngn/makefun-fathom-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/bmbngn/makefun-fathom-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-**FATHOM** — entry for the make.fun bounty **Make the best fishing game**.
-Not a lake, not a dock at sunset: your little boat floats on the surface
-and your glowing lure sinks through a cross-section of the whole ocean —
+**FATHOM — 6,000 m down, it looks back.** Entry for the make.fun bounty
+**Make the best fishing game**. Your boat is a speck. Your lure is a lantern
+on a thread. You lower it through a cross-section of the whole ocean —
 sunlit shallows, kelp cathedral, twilight shelf, jellyfish drift, midnight
-zone, hydrothermal vents, abyssal plain, Mariana trench — until something
-the size of the screen takes the bait.
+zone, hydrothermal vents, abyssal plain, Mariana trench — past things that
+grow larger than the screen, until one of them turns its eye to the light
+and takes the bait. The title screen is that moment: the leviathan already
+looking back.
 
 ## Play
 

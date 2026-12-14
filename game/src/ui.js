@@ -14,7 +14,7 @@ import {
 } from './engine.js';
 import {
   W, H, drawStrata, drawParticles, drawDressing, drawFish, drawBoat,
-  drawLure, drawJelly, panel, text, bar, hsla, mixHex,
+  drawLure, drawJelly, drawLeviathanHead, panel, text, bar, hsla, mixHex,
 } from './art.js';
 import { sfx, initAudio, setMuted, isMuted, setAmbienceDepth, titleMotif } from './audio.js';
 
@@ -45,6 +45,7 @@ export function createGame(profile, save) {
     timer: 0, endlessDepth: 0, score: 0,
     shopTab: 'dex', dexSelected: null, titleZone: 0, bossPick: 2,
     shake: 0, reelClickTimer: 0, message: '', messageTimer: 0,
+    strikeFlash: 0, // white-hot frame on a landed strike, decays fast
   };
   g.titleZone = Math.max(...profile.unlockedZones);
   seedAmbient(g, true);
@@ -146,6 +147,7 @@ function strike(g) {
   }
   g.phase = 'fight';
   g.shake = Math.max(g.shake, 5);
+  g.strikeFlash = perfect ? 1 : 0.55;
   sfx.strike();
   if (g.boss && g.profile.mode === 'boss') { sfx.groan(); say(g, `${g.boss.name} takes the lure!`); }
 }
@@ -208,6 +210,7 @@ export function update(g, dt) {
   if (g.messageTimer > 0) g.messageTimer -= dt;
   g.shake = Math.max(0, g.shake - dt * 22);
   g.stingFlash = Math.max(0, g.stingFlash - dt * 2.2);
+  g.strikeFlash = Math.max(0, g.strikeFlash - dt * 3.4);
   for (const ping of g.sonarPings) ping.r += dt * 340;
   g.sonarPings = g.sonarPings.filter((p) => p.r < statsOf(g).sonarRadius + 60);
   if (g.paused || g.screen !== 'play') return;
@@ -439,11 +442,16 @@ export function handlePointer(g, x, y, down) {
 function button(g, ctx, x, y, w, h, label, onClick, opts = {}) {
   const hover = g.pointer.x >= x && g.pointer.x <= x + w && g.pointer.y >= y && g.pointer.y <= y + h;
   ctx.save();
-  ctx.fillStyle = opts.active ? 'rgba(255,176,66,0.92)'
-    : hover ? 'rgba(38,110,150,0.95)' : 'rgba(8,38,62,0.88)';
+  // Pills (cover chrome) sit translucent over the scene so the cinematic
+  // frame stays the subject; panels elsewhere keep the solid fill.
+  ctx.fillStyle = opts.active ? 'rgba(255,176,66,0.95)'
+    : hover ? 'rgba(38,110,150,0.92)'
+    : opts.pill ? 'rgba(4,20,38,0.55)' : 'rgba(8,38,62,0.88)';
   ctx.strokeStyle = opts.active ? '#ffe1a8' : 'rgba(140,220,255,0.55)';
   ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, opts.pill ? h / 2 : 10);
+  ctx.fill(); ctx.stroke();
   ctx.restore();
   text(ctx, label, x + w / 2, y + h / 2 + (opts.size || 17) * 0.36, opts.size || 17,
     opts.active ? '#2a1a05' : '#eaf6ff', 'center', 700);
@@ -481,100 +489,172 @@ function toastsAndFloaters(g, ctx) {
   }
 }
 
-// The title screen IS the cover: the whole ocean as stacked strata, boat on
-// top, one long line down to a leviathan that fills the trench band, catch
-// counter and day value in the HUD chips, modes along the bottom.
+// The title screen IS the cover, and the cover is one moment, not a menu:
+// a speck of a boat on a bright surface, one thread of line down through
+// the strata to a small amber lure — and a leviathan head filling the right
+// two-thirds of the frame, jaws parted, its own esca lit, its eye already
+// turned to the light. "6,000 m down, it looks back." Everything else —
+// modes, zone/boss picker, shop, help, sound, stats — is demoted to pills
+// and chips at the edges so the first two seconds read boat-vs-monster.
 function renderTitle(g, ctx) {
   const p = g.profile;
   const t = g.t;
-  // Sky strip + compressed strata column (not to scale, labelled).
-  const sky = ctx.createLinearGradient(0, 0, 0, 92);
-  sky.addColorStop(0, '#ffe3ae'); sky.addColorStop(1, '#ffb35c');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 92);
-  ctx.fillStyle = 'rgba(255,246,220,0.95)';
-  ctx.beginPath(); ctx.arc(1130, 46, 30, 0, Math.PI * 2); ctx.fill();
-  const bandTop = 92, bandH = (H - bandTop) / ZONES.length;
+
+  // Strata as dramatic colour bands: thin bright shallows, then ever
+  // taller, darker water. Boundaries are compressed, not to scale.
+  const sky = ctx.createLinearGradient(0, 0, 0, 60);
+  sky.addColorStop(0, '#ffe9bb'); sky.addColorStop(1, '#ffb35c');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 60);
+  ctx.fillStyle = 'rgba(255,248,224,0.95)';
+  ctx.beginPath(); ctx.arc(96, 30, 21, 0, Math.PI * 2); ctx.fill();
+  const bounds = [58, 118, 188, 274, 380, 500, 614, 708, H];
   ZONES.forEach((z, i) => {
-    const y = bandTop + i * bandH;
-    const grad = ctx.createLinearGradient(0, y, 0, y + bandH);
+    const y = bounds[i], hgt = bounds[i + 1] - y;
+    const grad = ctx.createLinearGradient(0, y, 0, y + hgt);
     grad.addColorStop(0, z.top); grad.addColorStop(1, z.bottom);
-    ctx.fillStyle = grad; ctx.fillRect(0, y, W, bandH + 1);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.setLineDash([7, 7]);
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    ctx.setLineDash([]);
-    if (i > 0 && i < 6) text(ctx, `${z.name.toUpperCase()} · ${z.depthTop.toLocaleString()} m`, 18, y + 24, 15, 'rgba(255,255,255,0.95)', 'left', 700);
+    ctx.fillStyle = grad; ctx.fillRect(0, y, W, hgt + 1);
   });
-  drawParticles(ctx, 900, t, 11);
-  // The leviathan: a vast shadow behind the deep strata, photophores lit.
-  drawFish(ctx, 700, 528, 780, -1, 355, 'angler', 1, t,
-    { silhouette: true, phase: 3.1, alpha: 0.42 });
-  // A few resident silhouettes per band.
-  const residents = [
-    [0, 1060, 195, 'dart', 0.05], [1, 250, 110, 'round', 0.1], [2, 1080, 200, 'dart', 0.85],
-    [3, 240, 330, 'ribbon', 0.8], [4, 250, 260, 'angler', 1], [5, 1090, 18, 'bulky', 0.8],
-    [6, 260, 290, 'bulky', 0.7],
-  ];
-  for (const [zi, x, hue, shape, glow] of residents) {
-    const y = bandTop + zi * bandH + bandH * 0.62;
-    drawFish(ctx, x + Math.sin(t * 0.6 + zi * 2) * 18, y, 96 + zi * 11,
-      x < 640 ? 1 : -1, hue, shape, glow, t, { silhouette: zi >= 2, phase: zi * 1.7, alpha: 0.92 });
+  // God rays slanting from the surface, dying by the twilight band.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const x = 60 + i * 150 + Math.sin(t * 0.22 + i * 1.9) * 18;
+    const ray = ctx.createLinearGradient(x, 58, x + 190, 430);
+    ray.addColorStop(0, 'rgba(255,250,205,0.16)');
+    ray.addColorStop(1, 'rgba(255,250,205,0)');
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(x, 56); ctx.lineTo(x + 54, 56);
+    ctx.lineTo(x + 250, 430); ctx.lineTo(x + 150, 430);
+    ctx.closePath(); ctx.fill();
   }
-  drawJelly(ctx, 1140, bandTop + 3 * bandH + 40, 30, 330, t);
-  drawJelly(ctx, 150, bandTop + 3 * bandH + 54, 21, 315, t + 2);
-  // Boat + the long line down through the strata to the glowing lure.
-  const tip = drawBoat(ctx, 800, 96, t, 0.25, p.gear.light);
-  const lureX = 905 + Math.sin(t * 0.8) * 10;
-  const lureY = 448;
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 2.2;
+  ctx.restore();
+  // Surface line with a slow swell.
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 32) {
+    const y = 58 + Math.sin(t * 2 + x * 0.018) * 3;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  drawParticles(ctx, 2400, t, 11);
+  // A few small residents for scale — everything here is prey-sized.
+  drawFish(ctx, 540 + Math.sin(t * 0.6) * 14, 116, 78, -1, 200, 'dart', 0.2, t,
+    { silhouette: true, phase: 1.4, alpha: 0.75 });
+  drawFish(ctx, 330 + Math.sin(t * 0.45 + 2) * 20, 486, 128, 1, 285, 'ribbon', 0.85, t,
+    { silhouette: true, phase: 3.9, alpha: 0.8 });
+  drawJelly(ctx, 168, 420, 19, 322, t + 2);
+
+  // THE HOOK: the head. Anchor at the right edge so the body runs
+  // off-frame; jaw tips land near x=560, eye near (985, 315).
+  const head = drawLeviathanHead(ctx, 1288, 438, 1.02, t, 266);
+
+  // The lure: one small amber light at the centre of the frame, just
+  // outside the gape, on a thread from the speck of a boat top-left.
+  const lureX = 468 + Math.sin(t * 0.8) * 7;
+  const lureY = 438 + Math.cos(t * 0.63) * 6;
+  // Faint sight-line, eye to lure — it has already noticed you.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,214,140,0.2)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([3, 9]);
+  ctx.beginPath(); ctx.moveTo(head.eye.x - 40, head.eye.y + 14);
+  ctx.lineTo(lureX + 16, lureY - 6); ctx.stroke();
+  ctx.restore();
+  const tip = drawBoat(ctx, 238, 62, t, 0.32, p.gear.light, 0.52);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.7;
   ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-  ctx.quadraticCurveTo(940, (tip.y + lureY) / 2, lureX, lureY); ctx.stroke();
-  drawLure(ctx, lureX, lureY, t, 130, 46);
-  // A fish on the end of the line, lit by the lure.
-  drawFish(ctx, lureX - 138, lureY + 18, 235, 1, 265, 'angler', 1, t, { mouthOpen: true, phase: 1.2 });
+  ctx.quadraticCurveTo(352, 268, lureX, lureY - 8); ctx.stroke();
+  drawLure(ctx, lureX, lureY, t, 152, 46);
 
-  // Title block.
-  text(ctx, 'FATHOM', 40, 80, 78, '#ffffff', 'left', 900);
-  text(ctx, 'Fish the whole ocean, one stratum at a time — 8 zones · 56 species · 6 leviathans',
-    44, 122, 19, '#eaf6ff', 'left', 700);
-  panel(ctx, 880, 108, 384, 74);
-  text(ctx, `${p.dayCatches} caught today · 🪙 ${p.coins.toLocaleString()}`, 1072, 140, 20, '#ffd977', 'center', 800);
-  text(ctx, `Day ${p.day} haul so far: ${p.dayValue.toLocaleString()} coins · ${rankFor(p.lifetimeCoins)}`,
-    1072, 166, 15, '#bff6ff', 'center', 600);
+  // Depth ruler down the left edge: 0 m at the surface, 6,000 m at the
+  // trench floor, zone names whispered beside their bands.
+  const rulerTop = 58, rulerBot = 638;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(30, rulerTop); ctx.lineTo(30, rulerBot); ctx.stroke();
+  for (let d = 0; d <= 6000; d += 1000) {
+    const y = rulerTop + (d / 6000) * (rulerBot - rulerTop);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.moveTo(24, y); ctx.lineTo(38, y); ctx.stroke();
+    if (d === 0 || d === 6000 || d === 3000) {
+      text(ctx, d === 0 ? '0 m' : `${d.toLocaleString()} m`, 44, y + 4, 12,
+        'rgba(255,255,255,0.85)', 'left', 700);
+    }
+  }
+  // Vignette + floor shade so edge chrome stays legible over the scene.
+  const vig = ctx.createRadialGradient(560, 400, 340, 640, 420, 980);
+  vig.addColorStop(0, 'rgba(0,4,12,0)');
+  vig.addColorStop(1, 'rgba(0,4,12,0.5)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+  const floor = ctx.createLinearGradient(0, 612, 0, H);
+  floor.addColorStop(0, 'rgba(1,3,10,0)');
+  floor.addColorStop(1, 'rgba(1,3,10,0.72)');
+  ctx.fillStyle = floor; ctx.fillRect(0, 612, W, H - 612);
 
-  // Mode buttons + zone/boss picker + actions.
-  MODES.forEach((m, i) => {
-    button(g, ctx, 44 + i * 196, H - 118, 184, 44, m.name,
-      () => { p.mode = m.id; g.save(); }, { active: p.mode === m.id, size: 16 });
-  });
+  // Title block, left column over the bright water. The tagline is the
+  // hook sentence; the content counts shrink to one quiet line under it.
+  ctx.save();
+  ctx.font = '900 94px system-ui, sans-serif';
+  try { ctx.letterSpacing = '7px'; } catch { /* older canvas: no tracking */ }
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(0,16,36,0.65)';
+  ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  ctx.fillText('FATHOM', 82, 200);
+  ctx.restore();
+  text(ctx, '6,000 m down, it looks back.', 86, 248, 32, '#ffd977', 'left', 900);
+  text(ctx, '8 strata · 56 species · 6 leviathans · 6 modes', 88, 280, 16,
+    'rgba(234,246,255,0.92)', 'left', 700);
+  // Stats demoted to one small chip — proof of a living game, not a panel.
+  panel(ctx, 86, 296, 434, 34, 'rgba(4,20,38,0.55)', 'rgba(140,220,255,0.35)');
+  text(ctx, `🪙 ${p.coins.toLocaleString()} · ${p.dayCatches} caught today · Day ${p.day} · ${rankFor(p.lifetimeCoins)}`,
+    104, 319, 15, '#ffe9a8', 'left', 700);
   const mode = MODES.find((m) => m.id === p.mode);
-  text(ctx, mode.blurb, 48, H - 132, 16, '#dff3ff', 'left', 600);
+  text(ctx, mode.blurb, 88, 364, 15.5, 'rgba(223,243,255,0.95)', 'left', 600);
+
+  // Small chrome, top-right: shop / help / sound as quiet pills.
+  button(g, ctx, 856, 13, 168, 37, '🛒 Shop & Log', () => { g.screen = 'shop'; },
+    { pill: true, size: 15 });
+  button(g, ctx, 1034, 13, 104, 37, 'How to fish', () => { g.screen = 'help'; },
+    { pill: true, size: 15 });
+  button(g, ctx, 1148, 13, 118, 37, isMuted() ? '🔇 Muted' : '🔊 Sound',
+    () => { p.muted = setMuted(!isMuted()); g.save(); }, { pill: true, size: 15 });
+
+  // One big amber verb, bottom-left. Everything else is a pill.
+  button(g, ctx, 86, 552, 342, 68, '▶  DROP THE LURE', () => startRun(g),
+    { active: true, pill: true, size: 25 });
+
+  // Contextual picker row (campaign strata / boss leviathans), thin pills.
   if (p.mode === 'boss') {
     BOSSES.forEach((b, i) => {
-      button(g, ctx, 44 + i * 196, H - 196, 184, 40, `${i + 1}. ${b.name.replace('THE ', '')}`,
-        () => { g.bossPick = i; }, { active: g.bossPick === i, size: 13 });
+      button(g, ctx, 64 + i * 196, 656, 186, 40, `${i + 1}. ${b.name.replace('The ', '')}`,
+        () => { g.bossPick = i; }, { active: g.bossPick === i, pill: true, size: 14 });
     });
   } else if (p.mode === 'campaign') {
     ZONES.forEach((z, i) => {
       const unlocked = p.unlockedZones.includes(i);
-      button(g, ctx, 44 + i * 147, H - 196, 138, 40,
-        unlocked ? z.name.split(' ')[0] + ' ' + z.depthTop + 'm' : `🔒 ${z.unlock}c`,
+      button(g, ctx, 64 + i * 148, 656, 140, 40,
+        unlocked ? `${['Sunlit','Kelp','Twilight','Jellyfish','Midnight','Vents','Abyss','Trench'][i]} ${z.depthTop}m` : `🔒 ${z.unlock}c`,
         () => {
           if (unlocked) g.titleZone = i;
           else if (p.coins >= z.unlock) {
             p.coins -= z.unlock; p.unlockedZones.push(i); g.titleZone = i;
             toast(g, `${z.name} charted!`); sfx.buy(); g.save();
           } else toast(g, `Need ${z.unlock} coins to chart ${z.name}`, '#ffb3a8');
-        }, { active: g.titleZone === i && unlocked, size: 14 });
+        }, { active: g.titleZone === i && unlocked, pill: true, size: 14 });
     });
   }
-  button(g, ctx, 44, H - 62, 300, 48, '▶  DROP THE LURE', () => startRun(g), { active: true, size: 21 });
-  button(g, ctx, 360, H - 62, 270, 48, '🛒 Shop & Fishdex Log', () => { g.screen = 'shop'; }, { size: 17 });
-  button(g, ctx, 646, H - 62, 190, 48, 'How to fish (H)', () => { g.screen = 'help'; }, { size: 17 });
-  button(g, ctx, 852, H - 62, 190, 48, isMuted() ? '🔇 Sound off' : '🔊 Sound on',
-    () => { p.muted = setMuted(!isMuted()); g.save(); }, { size: 17 });
-  text(ctx, 'SPACE cast · Q sonar', 1058, H - 32, 15, '#dff3ff', 'left', 600);
+  // Modes: one pill row along the floor.
+  MODES.forEach((m, i) => {
+    button(g, ctx, 64 + i * 196, 708, 186, 46, m.name,
+      () => { p.mode = m.id; g.save(); },
+      { active: p.mode === m.id, pill: true, size: 16.5 });
+  });
+  text(ctx, 'SPACE cast · ←→ steer · Q sonar · B shop & log · H help',
+    W / 2, 782, 13.5, 'rgba(190,225,245,0.75)', 'center', 600);
   toastsAndFloaters(g, ctx);
 }
 
@@ -656,6 +736,14 @@ function renderPlay(g, ctx) {
     ctx.fillStyle = `rgba(255,110,190,${g.stingFlash * 0.22})`;
     ctx.fillRect(0, 0, W, H);
   }
+  if (g.strikeFlash > 0) {
+    // The hook sets: a white-hot bloom centred on the lure, not a flat wash.
+    const bloom = ctx.createRadialGradient(g.lure.x, ly, 10, g.lure.x, ly, 620);
+    bloom.addColorStop(0, `rgba(255,250,225,${g.strikeFlash * 0.75})`);
+    bloom.addColorStop(1, 'rgba(255,250,225,0)');
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, W, H);
+  }
   ctx.restore();
 
   hudChips(g, ctx);
@@ -671,24 +759,60 @@ function renderPlay(g, ctx) {
   }
 
   if (g.phase === 'aim') {
+    // First-minute onboarding is one huge verb at a time, no paragraphs:
+    // HOLD… then, the moment the meter moves, RELEASE TO DROP!
+    const charging = g.power > 0.02;
+    const pulse = 1 + Math.sin(t * 6) * 0.045;
+    text(ctx, charging ? 'RELEASE TO DROP!' : 'HOLD SPACE TO CHARGE THE CAST',
+      W / 2, 196, (charging ? 54 : 40) * pulse, charging ? '#ffd977' : '#ffffff', 'center', 900);
+    if (!charging) {
+      text(ctx, 'your lure is a lantern on a thread — the deeper it sinks, the stranger what bites',
+        W / 2, 232, 17, 'rgba(223,243,255,0.92)', 'center', 600);
+    }
     panel(ctx, W / 2 - 320, H - 150, 640, 86);
     text(ctx, 'HOLD SPACE / mouse — release to drop the lure', W / 2, H - 116, 19, '#eaf6ff', 'center', 700);
     bar(ctx, W / 2 - 280, H - 98, 560, 20, g.power, g.power > 0.85 ? '#ff9d5c' : '#ffd977');
     text(ctx, `lure: ${lureOf(g).name} · zone: ${ZONES[zoneAtDepth(g.lure.depth)].name} · ←→ steer while sinking · Q sonar`,
       W / 2, H - 72 + 34, 15, '#9fd8ef', 'center', 600);
-    // Cast target marker.
-    ctx.strokeStyle = 'rgba(255,217,119,0.9)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(g.castX, surfaceY > 0 ? surfaceY + 130 : 300, 26, 0, Math.PI * 2); ctx.stroke();
+    // Cast target marker with a plunging arrow: where the light will fall.
+    const markY = surfaceY > 0 ? surfaceY + 150 : 320;
+    ctx.strokeStyle = 'rgba(255,217,119,0.95)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(g.castX, markY, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,217,119,0.95)';
+    const bobY = markY - 58 + Math.sin(t * 4.4) * 7;
+    ctx.beginPath();
+    ctx.moveTo(g.castX - 13, bobY); ctx.lineTo(g.castX + 13, bobY);
+    ctx.lineTo(g.castX, bobY + 24); ctx.closePath(); ctx.fill();
   }
 
   if (g.phase === 'sinking') {
     text(ctx, g.snagged > 0 ? 'SNAGGED — wiggle ← →!' : '← → steer · hold SPACE to sink fast · Q sonar ping · R reel in',
       W / 2, H - 24, 17, '#dff3ff', 'center', 700);
+    // Early-sink steering arrows beside the lure, fading as you descend
+    // past the shallows — teach the hands, then get out of the way.
+    const startTop = ZONES[p.mode === 'campaign' ? g.titleZone : 0].depthTop;
+    const teach = clamp(1 - (g.lure.depth - startTop) / 190, 0, 1);
+    if (teach > 0.03 && g.snagged <= 0) {
+      ctx.save();
+      ctx.globalAlpha = teach * (0.62 + 0.38 * Math.sin(t * 5));
+      const ay = lureScreenY(g);
+      text(ctx, '◀', g.lure.x - 96 - Math.sin(t * 5) * 8, ay + 16, 44, '#bff6ff', 'center', 900);
+      text(ctx, '▶', g.lure.x + 96 + Math.sin(t * 5) * 8, ay + 16, 44, '#bff6ff', 'center', 900);
+      text(ctx, 'STEER THE LURE', g.lure.x, ay - 74, 21, '#ffffff', 'center', 900);
+      ctx.restore();
+    }
   }
 
   if (g.phase === 'bite') {
     const u = 1 - g.biteTimer / g.biteWindow;
+    // Alarm vignette + one huge verb: the strike window is ~1 second, so
+    // the screen itself has to shout before the bar can be read.
+    const alarm = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 860);
+    alarm.addColorStop(0, 'rgba(255,60,40,0)');
+    alarm.addColorStop(1, `rgba(255,60,40,${0.3 + 0.18 * Math.sin(t * 14)})`);
+    ctx.fillStyle = alarm; ctx.fillRect(0, 0, W, H);
+    text(ctx, 'STRIKE!', W / 2, 262, 64 * (1 + Math.sin(t * 14) * 0.05), '#ffd977', 'center', 900);
     panel(ctx, W / 2 - 330, 92, 660, 96, 'rgba(40,16,8,0.88)', 'rgba(255,176,66,0.8)');
     text(ctx, `❗ ${g.target.fish.name} is biting — STRIKE (SPACE / click)!`, W / 2, 128, 23, '#ffd977', 'center', 900);
     // Strike window bar with the perfect centre marked.
