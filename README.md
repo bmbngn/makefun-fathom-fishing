@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/bmbngn/makefun-fathom-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/bmbngn/makefun-fathom-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-**FATHOM — 6,000 m down, it looks back.** Entry for the make.fun bounty
+**FATHOM — the whole ocean wants your lure.** Entry for the make.fun bounty
 **Make the best fishing game**. Your boat is a speck. Your lure is a lantern
 on a thread. You lower it through a cross-section of the whole ocean —
 sunlit shallows, kelp cathedral, twilight shelf, jellyfish drift, midnight

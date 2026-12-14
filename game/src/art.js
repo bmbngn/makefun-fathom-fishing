@@ -44,13 +44,13 @@ export function drawStrata(ctx, camDepth, viewMetres, t, opts = {}) {
   ctx.fillRect(0, 0, W, H);
 
   // God rays only where the sun still exists.
-  if (topDepth < 420) {
+  if (topDepth < 900) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 7; i++) {
       const x = 120 + i * 175 + Math.sin(t * 0.24 + i * 1.7) * 26;
       const ray = ctx.createLinearGradient(x, 0, x + 130, H);
-      const fade = clamp(1 - topDepth / 420, 0, 1) * 0.13;
+      const fade = clamp(1 - topDepth / 900, 0, 1) * 0.30;
       ray.addColorStop(0, `rgba(255,250,205,${fade})`);
       ray.addColorStop(1, 'rgba(255,250,205,0)');
       ctx.fillStyle = ray;
@@ -640,9 +640,9 @@ export function drawLeviathanHead(ctx, x, y, s, t, hue = 348) {
 
   // Skin: near-black violet, lit from the lure side, magenta from below.
   const skin = ctx.createLinearGradient(0, -330, 0, 320);
-  skin.addColorStop(0, hsla(hue, 46, 19));
-  skin.addColorStop(0.45, hsla(hue, 54, 9));
-  skin.addColorStop(1, hsla(hue, 62, 4));
+  skin.addColorStop(0, hsla(hue, 72, 62));
+  skin.addColorStop(0.45, hsla(hue, 76, 48));
+  skin.addColorStop(1, hsla(hue, 80, 36));
   ctx.fillStyle = skin;
   headPath(); ctx.fill();
 
@@ -741,9 +741,9 @@ export function drawLeviathanHead(ctx, x, y, s, t, hue = 348) {
 
   // Mouth void: the darkest shape on the cover, tongue in its floor.
   const mouthGrad = ctx.createRadialGradient(-492, 4, 24, -492, 4, 330);
-  mouthGrad.addColorStop(0, '#30060f');
-  mouthGrad.addColorStop(0.62, '#12030a');
-  mouthGrad.addColorStop(1, '#030208');
+  mouthGrad.addColorStop(0, '#ff7d9c');
+  mouthGrad.addColorStop(0.62, '#e84a72');
+  mouthGrad.addColorStop(1, '#b81f4d');
   ctx.fillStyle = mouthGrad;
   ctx.beginPath();
   ctx.moveTo(upTip.x, upTip.y);

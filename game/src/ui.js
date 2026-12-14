@@ -446,7 +446,7 @@ function button(g, ctx, x, y, w, h, label, onClick, opts = {}) {
   // frame stays the subject; panels elsewhere keep the solid fill.
   ctx.fillStyle = opts.active ? 'rgba(255,176,66,0.95)'
     : hover ? 'rgba(38,110,150,0.92)'
-    : opts.pill ? 'rgba(4,20,38,0.55)' : 'rgba(8,38,62,0.88)';
+    : opts.pill ? 'rgba(255,255,255,0.82)' : 'rgba(10,80,120,0.88)';
   ctx.strokeStyle = opts.active ? '#ffe1a8' : 'rgba(140,220,255,0.55)';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -454,7 +454,7 @@ function button(g, ctx, x, y, w, h, label, onClick, opts = {}) {
   ctx.fill(); ctx.stroke();
   ctx.restore();
   text(ctx, label, x + w / 2, y + h / 2 + (opts.size || 17) * 0.36, opts.size || 17,
-    opts.active ? '#2a1a05' : '#eaf6ff', 'center', 700);
+    opts.active ? '#2a1a05' : opts.pill ? '#0b3a54' : '#eaf6ff', 'center', 700);
   g.buttons.push({ x, y, w, h, onClick });
 }
 
@@ -503,7 +503,7 @@ function renderTitle(g, ctx) {
   // Strata as dramatic colour bands: thin bright shallows, then ever
   // taller, darker water. Boundaries are compressed, not to scale.
   const sky = ctx.createLinearGradient(0, 0, 0, 60);
-  sky.addColorStop(0, '#ffe9bb'); sky.addColorStop(1, '#ffb35c');
+  sky.addColorStop(0, '#fff7d6'); sky.addColorStop(1, '#ffd76e');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 60);
   ctx.fillStyle = 'rgba(255,248,224,0.95)';
   ctx.beginPath(); ctx.arc(96, 30, 21, 0, Math.PI * 2); ctx.fill();
@@ -520,7 +520,7 @@ function renderTitle(g, ctx) {
   for (let i = 0; i < 5; i++) {
     const x = 60 + i * 150 + Math.sin(t * 0.22 + i * 1.9) * 18;
     const ray = ctx.createLinearGradient(x, 58, x + 190, 430);
-    ray.addColorStop(0, 'rgba(255,250,205,0.16)');
+    ray.addColorStop(0, 'rgba(255,250,205,0.34)');
     ray.addColorStop(1, 'rgba(255,250,205,0)');
     ctx.fillStyle = ray;
     ctx.beginPath();
@@ -541,9 +541,9 @@ function renderTitle(g, ctx) {
   drawParticles(ctx, 2400, t, 11);
   // A few small residents for scale — everything here is prey-sized.
   drawFish(ctx, 540 + Math.sin(t * 0.6) * 14, 116, 78, -1, 200, 'dart', 0.2, t,
-    { silhouette: true, phase: 1.4, alpha: 0.75 });
+    { phase: 1.4 });
   drawFish(ctx, 330 + Math.sin(t * 0.45 + 2) * 20, 486, 128, 1, 285, 'ribbon', 0.85, t,
-    { silhouette: true, phase: 3.9, alpha: 0.8 });
+    { phase: 3.9 });
   drawJelly(ctx, 168, 420, 19, 322, t + 2);
 
   // THE HOOK: the head. Anchor at the right edge so the body runs
@@ -568,6 +568,30 @@ function renderTitle(g, ctx) {
   ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
   ctx.quadraticCurveTo(352, 268, lureX, lureY - 8); ctx.stroke();
   drawLure(ctx, lureX, lureY, t, 152, 46);
+  // THE BRIGHT HOOK: the whole reef wants the lure — a swirling school of
+  // candy-bright fish orbiting the light in clear turquoise water.
+  const schoolHues = [8, 32, 52, 130, 175, 205, 265, 315, 345, 95, 155, 285];
+  const schoolShapes = ['dart','round','ribbon','dart','round','eel','dart','ribbon','round','dart','eel','round'];
+  for (let i = 0; i < 12; i++) {
+    const ang = t * 0.55 + (i / 12) * Math.PI * 2;
+    const rad = 118 + (i % 3) * 46 + Math.sin(t * 1.3 + i * 2.1) * 12;
+    const fx = lureX + Math.cos(ang) * rad * 1.25;
+    const fy = lureY + Math.sin(ang) * rad * 0.72;
+    const dir = Math.cos(ang + Math.PI / 2) >= 0 ? 1 : -1;
+    drawFish(ctx, fx, fy, 74 + (i % 4) * 16, dir, schoolHues[i], schoolShapes[i], 0.35, t,
+      { phase: i * 1.37 });
+  }
+  // Rising bubbles catching the sun.
+  ctx.save();
+  for (let i = 0; i < 46; i++) {
+    const bx = (i * 173 + Math.sin(t * 0.9 + i) * 16) % W;
+    const by = H - ((i * 97 + t * (26 + (i % 5) * 9)) % (H + 60));
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 4) * 2.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(bx - 2, by - 2, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
 
   // Depth ruler down the left edge: 0 m at the surface, 6,000 m at the
   // trench floor, zone names whispered beside their bands.
@@ -587,11 +611,11 @@ function renderTitle(g, ctx) {
   // Vignette + floor shade so edge chrome stays legible over the scene.
   const vig = ctx.createRadialGradient(560, 400, 340, 640, 420, 980);
   vig.addColorStop(0, 'rgba(0,4,12,0)');
-  vig.addColorStop(1, 'rgba(0,4,12,0.5)');
+  vig.addColorStop(1, 'rgba(10,90,140,0.10)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
   const floor = ctx.createLinearGradient(0, 612, 0, H);
   floor.addColorStop(0, 'rgba(1,3,10,0)');
-  floor.addColorStop(1, 'rgba(1,3,10,0.72)');
+  floor.addColorStop(1, 'rgba(20,80,170,0.18)');
   ctx.fillStyle = floor; ctx.fillRect(0, 612, W, H - 612);
 
   // Title block, left column over the bright water. The tagline is the
@@ -601,17 +625,17 @@ function renderTitle(g, ctx) {
   try { ctx.letterSpacing = '7px'; } catch { /* older canvas: no tracking */ }
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  ctx.shadowColor = 'rgba(0,16,36,0.65)';
+  ctx.shadowColor = 'rgba(0,90,140,0.55)';
   ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
   ctx.fillText('FATHOM', 82, 200);
   ctx.restore();
-  text(ctx, '6,000 m down, it looks back.', 86, 248, 32, '#ffd977', 'left', 900);
+  text(ctx, 'The whole ocean wants your lure.', 86, 248, 32, '#fff3b0', 'left', 900);
   text(ctx, '8 strata · 56 species · 6 leviathans · 6 modes', 88, 280, 16,
     'rgba(234,246,255,0.92)', 'left', 700);
   // Stats demoted to one small chip — proof of a living game, not a panel.
-  panel(ctx, 86, 296, 434, 34, 'rgba(4,20,38,0.55)', 'rgba(140,220,255,0.35)');
+  panel(ctx, 86, 296, 434, 34, 'rgba(255,255,255,0.78)', 'rgba(255,255,255,0.9)');
   text(ctx, `🪙 ${p.coins.toLocaleString()} · ${p.dayCatches} caught today · Day ${p.day} · ${rankFor(p.lifetimeCoins)}`,
-    104, 319, 15, '#ffe9a8', 'left', 700);
+    104, 319, 15, '#0b3a54', 'left', 700);
   const mode = MODES.find((m) => m.id === p.mode);
   text(ctx, mode.blurb, 88, 364, 15.5, 'rgba(223,243,255,0.95)', 'left', 600);
 
